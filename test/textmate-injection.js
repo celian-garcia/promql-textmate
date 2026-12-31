@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { tokenize } from "../src/tokenize.js";
 
-test("injects PromQL into inline alerting and recording rule expr values", () => {
+test("injects inline and long block-scalar alerting and recording rule expr values", () => {
   const lines = tokenize([
     "groups:",
     "  - name: example",
@@ -10,22 +10,27 @@ test("injects PromQL into inline alerting and recording rule expr values", () =>
     "      - alert: HighRequestRate",
     "        expr: sum by (job) (rate(http_requests_total[5m])) > 5",
     "      - record: job:http_requests:rate5m",
-    "        expr: sum by (job) (rate(http_requests_total[5m]))"
+    "        expr: |",
+    "          histogram_quantile(",
+    "            0.99,",
+    "            sum by (le, cluster, service) (",
+    "              rate(http_request_duration_seconds_bucket[5m])",
+    "            )",
+    "          )"
   ].join("\n"));
 
-  for (const index of [4, 6]) {
-    const tokens = lines[index];
-    assert.ok(
-      tokens.some(({ scopes }) => scopes.includes("meta.embedded.promql")),
-      JSON.stringify(tokens)
-    );
-    assert.ok(tokens.some(({ text, scopes }) =>
-      text.includes("rate") && scopes.includes("support.function.promql")
-    ));
-    assert.ok(tokens.some(({ text, scopes }) =>
-      text.includes("5m") && scopes.includes("constant.numeric.duration.promql")
-    ));
-  }
+  assert.ok(lines[4].some(({ scopes }) => scopes.includes("meta.embedded.promql")));
+  assert.ok(lines[4].some(({ text, scopes }) =>
+    text.includes("rate") && scopes.includes("support.function.promql")
+  ));
+  const multilineTokens = lines.slice(7).flat();
+  assert.ok(multilineTokens.some(({ scopes }) => scopes.includes("meta.embedded.promql")));
+  assert.ok(multilineTokens.some(({ text, scopes }) =>
+    text.includes("histogram_quantile") && scopes.includes("support.function.promql")
+  ));
+  assert.ok(multilineTokens.some(({ text, scopes }) =>
+    text.includes("5m") && scopes.includes("constant.numeric.duration.promql")
+  ));
 });
 
 test("keeps a block-scalar expr value injected until the next YAML key", () => {
@@ -79,12 +84,60 @@ test("highlights YAML mapping keys and sequence markers", () => {
   ));
 });
 
-test("injects PromQL into expr strings in Go, Python, JSON, and Rust", () => {
+test("injects long multiline PromQL in Go, Python, JSON, and Rust", () => {
+  const longPromql = [
+    "histogram_quantile(",
+    "  0.99,",
+    "  sum by (le, cluster, service) (",
+    "    rate(http_request_duration_seconds_bucket[5m])",
+    "  )",
+    ")"
+  ];
   const examples = [
-    ["source.go", 'var description = "ordinary string"\nexpr := "sum by (job) (rate(http_requests_total[5m]))"', 0],
-    ["source.python", 'description = "ordinary string"\nexpr = "sum by (job) (rate(http_requests_total[5m]))"', 0],
-    ["source.json", '{\n  "description": "ordinary string",\n  "expr": "sum by (job) (rate(http_requests_total[5m]))"\n}', 1],
-    ["source.rust", 'let description = "ordinary string";\nlet expr = "sum by (job) (rate(http_requests_total[5m]))";', 0]
+    [
+      "source.go",
+      [
+        "package main",
+        "func main() {",
+        '  message := "ordinary string"',
+        "  // A Go comment before the multiline PromQL expression.",
+        "  expr := `",
+        ...longPromql.map((line) => `    ${line}`),
+        "  `",
+        "}"
+      ].join("\n"),
+      2
+    ],
+    [
+      "source.python",
+      [
+        'message = "ordinary string"',
+        "expr = \"\"\"",
+        ...longPromql.map((line) => `    ${line}`),
+        "\"\"\""
+      ].join("\n"),
+      0
+    ],
+    [
+      "source.json",
+      [
+        "{",
+        '  "message": "ordinary string",',
+        `  "expr": ${JSON.stringify(longPromql.join("\n"))}`,
+        "}"
+      ].join("\n"),
+      1
+    ],
+    [
+      "source.rust",
+      [
+        'let message = "ordinary string";',
+        "let expr = r#\"",
+        ...longPromql.map((line) => `    ${line}`),
+        "\"#;"
+      ].join("\n"),
+      0
+    ]
   ];
 
   for (const [scopeName, source, ordinaryLine] of examples) {
@@ -93,11 +146,34 @@ test("injects PromQL into expr strings in Go, Python, JSON, and Rust", () => {
 
     assert.ok(tokens.some(({ scopes }) => scopes.includes("meta.embedded.promql")), scopeName);
     assert.ok(tokens.some(({ text, scopes }) =>
-      text.includes("rate") && scopes.includes("support.function.promql")
+      text.includes("histogram_quantile") && scopes.includes("support.function.promql")
+    ), scopeName);
+    assert.ok(tokens.some(({ text, scopes }) =>
+      text.includes("5m") && scopes.includes("constant.numeric.duration.promql")
     ), scopeName);
     assert.ok(
       !lines[ordinaryLine].some(({ scopes }) => scopes.includes("meta.embedded.promql")),
       scopeName
     );
+    if (scopeName === "source.go") {
+      assert.ok(lines[3].some(({ scopes }) => scopes.includes("comment.line.go")));
+    }
+  }
+});
+
+test("keeps single-line expr string injections available in code languages", () => {
+  const examples = [
+    ["source.go", 'expr := "sum by (job) (rate(http_requests_total[5m]))"'],
+    ["source.python", 'expr = "sum by (job) (rate(http_requests_total[5m]))"'],
+    ["source.json", '{"expr": "sum by (job) (rate(http_requests_total[5m]))"}'],
+    ["source.rust", 'let expr = "sum by (job) (rate(http_requests_total[5m]))";']
+  ];
+
+  for (const [scopeName, source] of examples) {
+    const tokens = tokenize(source, scopeName).flat();
+    assert.ok(tokens.some(({ scopes }) => scopes.includes("meta.embedded.promql")), scopeName);
+    assert.ok(tokens.some(({ text, scopes }) =>
+      text.includes("rate") && scopes.includes("support.function.promql")
+    ), scopeName);
   }
 });

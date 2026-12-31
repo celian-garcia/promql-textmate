@@ -1,5 +1,14 @@
 import { tokenize } from "./tokenize.js";
 
+const longPromql = [
+  "histogram_quantile(",
+  "  0.99,",
+  "  sum by (le, cluster, service) (",
+  "    rate(http_request_duration_seconds_bucket[5m])",
+  "  )",
+  ")"
+].join("\n");
+
 const examples = [
   {
     title: "Prometheus rules",
@@ -13,52 +22,54 @@ const examples = [
       "        expr: sum by (job) (rate(http_requests_total[5m])) > 5",
       "      - record: job:http_requests:rate5m",
       "        expr: |",
-      "          sum by (job) (",
-      "            rate(http_requests_total[5m])",
-      "          )",
+      ...longPromql.split("\n").map((line) => `          ${line}`),
       "        labels:",
       "          severity: warning"
     ].join("\n")
   },
   {
     title: "Go",
-    context: "String assignment",
+    context: "Raw multiline string · Go comments",
     scope: "source.go",
     source: [
       "package main",
       "",
       "func main() {",
-      '  expr := "sum by (job) (rate(http_requests_total[5m]))"',
+      "  // A longer PromQL expression in a Go raw string.",
+      "  expr := `",
+      ...longPromql.split("\n").map((line) => `    ${line}`),
+      "  `",
       "}"
     ].join("\n")
   },
   {
     title: "Python",
-    context: "String assignment",
+    context: "Triple-quoted multiline string",
     scope: "source.python",
     source: [
-      'description = "ordinary string"',
-      'expr = "sum by (job) (rate(http_requests_total[5m]))"'
+      "expr = \"\"\"",
+      ...longPromql.split("\n").map((line) => `    ${line}`),
+      "\"\"\""
     ].join("\n")
   },
   {
     title: "JSON",
-    context: "Configuration property",
+    context: "Escaped multiline property",
     scope: "source.json",
     source: [
       "{",
-      '  "description": "ordinary string",',
-      '  "expr": "sum by (job) (rate(http_requests_total[5m]))"',
+      `  "expr": ${JSON.stringify(longPromql)}`,
       "}"
     ].join("\n")
   },
   {
     title: "Rust",
-    context: "String assignment",
+    context: "Raw multiline string",
     scope: "source.rust",
     source: [
-      'let description = "ordinary string";',
-      'let expr = "sum by (job) (rate(http_requests_total[5m]))";'
+      "let expr = r#\"",
+      ...longPromql.split("\n").map((line) => `    ${line}`),
+      "\"#;"
     ].join("\n")
   }
 ];
@@ -256,7 +267,7 @@ export function createPreviewPage() {
           <div>
             <p class="section-kicker">Look & feel</p>
             <h2 class="section-title" id="examples-title">Same query, different homes.</h2>
-            <p class="section-intro">These deliberately simple triggers help compare the visual result—not prove production-grade parsing.</p>
+            <p class="section-intro">YAML pairs an inline query with a longer block expression. The other cards show only the long form; JSON represents line breaks with escaped <code>\\n</code>, as required by the format. These examples compare the visual result, not production-grade parsing.</p>
           </div>
           <span class="examples-count">01 — 05 / DEMOS</span>
         </div>

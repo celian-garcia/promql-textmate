@@ -4,6 +4,22 @@
   "injectionSelector": "L:source.rust",
   "patterns": [
     {
+      "begin": "\\b(expr)([\\t ]*)(=)([\\t ]*)(r#\")",
+      "beginCaptures": {
+        "1": { "name": "variable.other.rust" },
+        "3": { "name": "keyword.operator.assignment.rust" },
+        "5": { "name": "punctuation.definition.string.begin.rust" }
+      },
+      "contentName": "meta.embedded.promql",
+      "end": "\"#",
+      "endCaptures": {
+        "0": { "name": "punctuation.definition.string.end.rust" }
+      },
+      "patterns": [
+        { "include": "source.promql" }
+      ]
+    },
+    {
       "begin": "\\b(expr)([\\t ]*)(=)([\\t ]*)(\")",
       "beginCaptures": {
         "1": { "name": "variable.other.rust" },

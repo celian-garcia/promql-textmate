@@ -5,12 +5,12 @@ prototype is for assessing whether the look and feel is acceptable and whether
 highlighting PromQL in these contexts would be useful; it is not production
 ready or official GitHub support.
 
-The YAML injection highlights unquoted inline and block-scalar values
-following any YAML `expr:` key. It does not yet verify that the key belongs to
-a Prometheus alerting or recording rule. Separate feasibility demos inject
-PromQL into simple `expr = "..."` assignments in Go, Python, and Rust, and the
-`"expr": "..."` property in JSON. These triggers are deliberately heuristic;
-they are not complete host-language parsers.
+The YAML preview pairs one inline `expr:` with a longer block-scalar query.
+Other examples show the long form in Go, Python, JSON, and Rust; Go includes
+comments, and JSON represents line breaks with escaped `\n`. The YAML injection
+matches any `expr:` key and does not yet verify that it belongs to a Prometheus
+alerting or recording rule. These host-language triggers are deliberately
+heuristic, not complete parsers.
 
 ## Preview
 
