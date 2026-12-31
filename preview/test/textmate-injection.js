@@ -62,6 +62,23 @@ test("keeps a block-scalar expr value injected until the next YAML key", () => {
   assert.ok(!lines[9].some(({ scopes }) => scopes.includes("meta.embedded.promql")));
 });
 
+test("ends block-scalar injection at a less-indented rule", () => {
+  const lines = tokenize([
+    "groups:",
+    "  - name: example",
+    "    rules:",
+    "      - alert: First",
+    "        expr: |",
+    "          rate(up[5m])",
+    "      - alert: Second",
+    "        expr: up == 0"
+  ].join("\n"));
+
+  assert.ok(lines[5].some(({ scopes }) => scopes.includes("meta.embedded.promql")));
+  assert.ok(!lines[6].some(({ scopes }) => scopes.includes("meta.embedded.promql")));
+  assert.ok(lines[7].some(({ scopes }) => scopes.includes("meta.embedded.promql")));
+});
+
 test("does not inject ordinary YAML values or quoted expr values yet", () => {
   const lines = tokenize([
     "query: sum(rate(http_requests_total[5m]))",
