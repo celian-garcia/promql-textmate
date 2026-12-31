@@ -5,6 +5,7 @@
   "description": "TextMate grammar and YAML injection prototype for PromQL.",
   "type": "module",
   "scripts": {
+    "preview": "node scripts/preview.js",
     "test": "node --test test/textmate-injection.js"
   },
   "devDependencies": {

@@ -13,7 +13,10 @@ not handled.
 ```sh
 npm ci
 npm test
+npm run preview
 ```
+
+The preview is served at `http://127.0.0.1:4173`.
 
 Tests tokenize YAML with `vscode-textmate` and a minimal host grammar. They
 verify injection behavior, but do not replace validation with Linguist's
