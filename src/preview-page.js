@@ -2,7 +2,8 @@ import { tokenize } from "./tokenize.js";
 
 const examples = [
   {
-    title: "Prometheus YAML rules",
+    title: "Prometheus rules",
+    context: "Alerting & recording rules",
     scope: "source.yaml",
     source: [
       "groups:",
@@ -21,6 +22,7 @@ const examples = [
   },
   {
     title: "Go",
+    context: "String assignment",
     scope: "source.go",
     source: [
       "package main",
@@ -32,6 +34,7 @@ const examples = [
   },
   {
     title: "Python",
+    context: "String assignment",
     scope: "source.python",
     source: [
       'description = "ordinary string"',
@@ -40,6 +43,7 @@ const examples = [
   },
   {
     title: "JSON",
+    context: "Configuration property",
     scope: "source.json",
     source: [
       "{",
@@ -50,6 +54,7 @@ const examples = [
   },
   {
     title: "Rust",
+    context: "String assignment",
     scope: "source.rust",
     source: [
       'let description = "ordinary string";',
@@ -65,15 +70,15 @@ function escapeHtml(text) {
 function colorForScope(scopes) {
   const scope = scopes.at(-1) ?? "";
 
-  if (scope.includes("comment")) return "#8b949e";
-  if (scope.includes("keyword.operator.aggregate") || scope.includes("keyword.control")) return "#ff7b72";
-  if (scope.includes("support.function")) return "#d2a8ff";
-  if (scope.includes("constant.numeric") || scope.includes("constant.language")) return "#79c0ff";
-  if (scope.includes("string")) return "#a5d6ff";
-  if (scope.includes("variable.other")) return "#ffa657";
-  if (scope.includes("entity.name.tag")) return "#7ee787";
-  if (scope.includes("keyword.operator")) return "#ff7b72";
-  return "#e6edf3";
+  if (scope.includes("comment")) return "#8995a8";
+  if (scope.includes("keyword.operator.aggregate") || scope.includes("keyword.control")) return "#ff7b8b";
+  if (scope.includes("support.function")) return "#d6a5ff";
+  if (scope.includes("constant.numeric") || scope.includes("constant.language")) return "#83c7ff";
+  if (scope.includes("string")) return "#a5e1d3";
+  if (scope.includes("variable.other")) return "#ffc078";
+  if (scope.includes("entity.name.tag")) return "#9be7a5";
+  if (scope.includes("keyword.operator")) return "#ff7b8b";
+  return "#e9edf5";
 }
 
 function render(source, scopeName) {
@@ -86,65 +91,192 @@ function render(source, scopeName) {
 }
 
 export function createPreviewPage() {
-  const cards = examples.map(({ title, source, scope }) => `
-  <section>
-    <h2>${title}</h2>
-    <pre><code>${render(source, scope)}</code></pre>
-  </section>`).join("");
+  const cards = examples.map(({ title, context, source, scope }) => `
+    <article class="example-card${scope === "source.yaml" ? " example-card-wide" : ""}">
+      <div class="example-heading">
+        <div>
+          <h3>${title}</h3>
+          <p>${context}</p>
+        </div>
+        <code class="scope-label">${scope}</code>
+      </div>
+      <pre><code>${render(source, scope)}</code></pre>
+    </article>`).join("");
 
   return `<!doctype html>
 <html lang="en">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>PromQL TextMate preview</title>
+  <meta name="theme-color" content="#080b12">
+  <meta name="description" content="An experimental TextMate preview exploring PromQL highlighting in YAML rules and code strings.">
+  <title>PromQL TextMate Lab</title>
   <style>
-    :root { color-scheme: dark; font: 14px/1.6 ui-monospace, SFMono-Regular, Menlo, monospace; background: #0d1117; color: #e6edf3; }
-    body { max-width: 1000px; margin: 40px auto; padding: 0 24px; }
-    h1 { font: 600 22px/1.3 system-ui, sans-serif; }
-    h2 { margin: 28px 0 8px; font: 600 16px/1.4 system-ui, sans-serif; }
-    h3 { margin: 0 0 6px; font: 600 14px/1.4 system-ui, sans-serif; }
-    p { color: #8b949e; font: 14px/1.5 system-ui, sans-serif; }
-    a { color: #58a6ff; }
-    pre { overflow: auto; margin: 8px 0 24px; padding: 22px; border: 1px solid #30363d; border-radius: 8px; background: #161b22; }
-    span { white-space: pre; }
-    .contexts { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 16px; margin: 24px 0 32px; }
-    .context { padding: 16px; border: 1px solid #30363d; border-radius: 8px; background: #161b22; }
-    .context p { margin: 0; }
-    .legend { display: flex; flex-wrap: wrap; gap: 12px 24px; margin-top: 20px; font: 13px system-ui, sans-serif; }
-    .legend span { white-space: normal; }
-    .note { margin-top: 24px; padding: 12px 16px; border-left: 3px solid #d29922; background: #161b22; }
+    :root {
+      color-scheme: dark;
+      font: 16px/1.6 Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background: #080b12;
+      color: #e9edf5;
+      font-synthesis: none;
+      text-rendering: optimizeLegibility;
+      --muted: #9aa6ba;
+      --line: rgba(159, 177, 205, .14);
+      --panel: rgba(17, 24, 39, .78);
+      --mint: #8de6ca;
+      --violet: #b7a3ff;
+    }
+    * { box-sizing: border-box; }
+    body {
+      min-width: 320px;
+      margin: 0;
+      background:
+        radial-gradient(ellipse at 18% 0%, rgba(86, 102, 210, .20), transparent 34rem),
+        radial-gradient(ellipse at 88% 17%, rgba(69, 188, 155, .11), transparent 29rem),
+        #080b12;
+    }
+    a { color: #a9c8ff; text-decoration-color: rgba(169, 200, 255, .42); text-underline-offset: 3px; }
+    a:hover { color: #d3e2ff; text-decoration-color: currentColor; }
+    .shell { width: min(1120px, calc(100% - 48px)); margin: 0 auto; }
+    .topbar { display: flex; align-items: center; justify-content: space-between; padding: 26px 0; border-bottom: 1px solid var(--line); }
+    .brand { display: inline-flex; gap: 10px; align-items: center; color: #f2f4f9; font-size: 13px; font-weight: 750; letter-spacing: .12em; text-decoration: none; }
+    .brand-mark { display: grid; width: 30px; height: 30px; place-items: center; border: 1px solid rgba(141, 230, 202, .32); border-radius: 9px; background: rgba(141, 230, 202, .08); color: var(--mint); font: 700 12px/1 ui-monospace, monospace; letter-spacing: -.08em; }
+    .top-label, .eyebrow, .scope-label { font: 11px/1.4 ui-monospace, SFMono-Regular, Menlo, monospace; letter-spacing: .08em; text-transform: uppercase; }
+    .top-label { padding: 7px 10px; border: 1px solid rgba(183, 163, 255, .25); border-radius: 999px; background: rgba(183, 163, 255, .07); color: #c8baff; }
+    main { padding: 0 0 72px; }
+    .hero { max-width: 790px; padding: 76px 0 38px; }
+    .eyebrow { display: inline-flex; align-items: center; gap: 9px; color: var(--mint); }
+    .eyebrow-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--mint); box-shadow: 0 0 16px rgba(141, 230, 202, .75); }
+    h1 { margin: 18px 0 14px; font-size: clamp(42px, 7vw, 72px); font-weight: 690; letter-spacing: -.065em; line-height: .99; }
+    h1 span { color: transparent; background: linear-gradient(105deg, #a9c8ff 5%, #c3a9ff 48%, #8de6ca 100%); background-clip: text; -webkit-background-clip: text; }
+    .hero-copy { max-width: 650px; margin: 0; color: #b1bbcc; font-size: clamp(16px, 2vw, 19px); line-height: 1.65; }
+    .hero-meta { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 26px; }
+    .meta-chip { padding: 7px 11px; border: 1px solid var(--line); border-radius: 999px; background: rgba(255, 255, 255, .025); color: #c0c9d8; font-size: 12px; }
+    .experiment-note { display: flex; gap: 15px; align-items: flex-start; margin: 10px 0 68px; padding: 18px 20px; border: 1px solid rgba(243, 190, 113, .25); border-radius: 13px; background: linear-gradient(110deg, rgba(243, 190, 113, .085), rgba(17, 24, 39, .62) 55%); }
+    .note-icon { display: grid; flex: 0 0 25px; height: 25px; place-items: center; border: 1px solid rgba(243, 190, 113, .42); border-radius: 50%; color: #f3c780; font: 700 13px/1 ui-monospace, monospace; }
+    .experiment-note strong { display: block; margin: 0 0 3px; color: #f4d5a5; font-size: 13px; }
+    .experiment-note p { margin: 0; color: #b9b3a9; font-size: 13px; line-height: 1.55; }
+    .section { margin-top: 64px; }
+    .section-kicker { margin: 0 0 7px; color: var(--mint); font: 11px/1.4 ui-monospace, SFMono-Regular, Menlo, monospace; letter-spacing: .12em; text-transform: uppercase; }
+    .section-title { margin: 0; font-size: clamp(25px, 3.5vw, 36px); font-weight: 620; letter-spacing: -.04em; line-height: 1.15; }
+    .section-intro { max-width: 675px; margin: 12px 0 0; color: var(--muted); font-size: 14px; }
+    .context-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin-top: 25px; }
+    .context-card { min-height: 200px; padding: 21px; border: 1px solid var(--line); border-radius: 14px; background: linear-gradient(145deg, rgba(20, 29, 46, .82), rgba(13, 18, 30, .76)); box-shadow: 0 18px 45px rgba(0, 0, 0, .13); }
+    .card-index { display: block; margin-bottom: 22px; color: #8d98ac; font: 11px/1.4 ui-monospace, SFMono-Regular, Menlo, monospace; }
+    .context-card h3 { margin: 0 0 8px; font-size: 15px; font-weight: 620; }
+    .context-card p { margin: 0; color: var(--muted); font-size: 13px; line-height: 1.65; }
+    .examples-heading { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: end; gap: 18px; }
+    .examples-count { color: #9eaac0; font: 12px/1.5 ui-monospace, SFMono-Regular, Menlo, monospace; }
+    .example-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 15px; margin-top: 25px; }
+    .example-card { min-width: 0; overflow: hidden; border: 1px solid var(--line); border-radius: 13px; background: var(--panel); box-shadow: 0 15px 40px rgba(0, 0, 0, .18); }
+    .example-card-wide { grid-column: 1 / -1; }
+    .example-heading { display: flex; min-height: 66px; align-items: center; justify-content: space-between; gap: 16px; padding: 13px 17px; border-bottom: 1px solid var(--line); }
+    .example-heading h3 { margin: 0; font-size: 14px; font-weight: 630; }
+    .example-heading p { margin: 2px 0 0; color: #8995a8; font-size: 11px; }
+    .scope-label { flex: 0 0 auto; padding: 5px 7px; border: 1px solid rgba(183, 163, 255, .18); border-radius: 6px; color: #b9abed; font-size: 9px; letter-spacing: .035em; text-transform: none; }
+    pre { overflow: auto; margin: 0; padding: 17px; background: rgba(5, 8, 14, .48); color: #e9edf5; font: 12px/1.85 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; tab-size: 2; }
+    pre code { font: inherit; }
+    pre span { white-space: pre; }
+    .legend { display: flex; flex-wrap: wrap; gap: 10px 19px; margin-top: 21px; color: #aab4c5; font-size: 11px; }
+    .legend-item { display: inline-flex; align-items: center; gap: 7px; }
+    .swatch { width: 7px; height: 7px; border-radius: 50%; }
+    .fine-print { margin: 24px 0 0; color: #7f8a9e; font-size: 12px; line-height: 1.65; }
+    footer { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 10px; padding: 22px 0 30px; border-top: 1px solid var(--line); color: #7f8a9e; font-size: 11px; }
+    footer a { color: #a8b7ce; }
+    @media (max-width: 760px) {
+      .context-grid { grid-template-columns: 1fr; }
+      .context-card { min-height: auto; }
+      .card-index { margin-bottom: 12px; }
+    }
+    @media (max-width: 560px) {
+      .shell { width: min(100% - 32px, 1120px); }
+      .topbar { padding: 18px 0; }
+      .brand { font-size: 11px; }
+      .top-label { padding: 6px 8px; font-size: 9px; }
+      .hero { padding: 59px 0 28px; }
+      .experiment-note { margin-bottom: 52px; padding: 15px; }
+      .section { margin-top: 52px; }
+      .example-grid { grid-template-columns: 1fr; }
+      .example-card-wide { grid-column: auto; }
+      pre { padding: 14px; font-size: 11px; }
+      .scope-label { font-size: 8px; }
+    }
   </style>
 </head>
 <body>
-  <h1>PromQL TextMate injection preview</h1>
-  <p>Experimental examples inject PromQL into YAML <code>expr:</code> values and simple <code>expr = "..."</code> assignments/properties. Hover a token to see its TextMate scope.</p>
-  <p class="note"><strong>Experiment only:</strong> this preview is meant to assess whether the look and feel is acceptable and whether PromQL highlighting in these contexts would be useful. It is not production-ready or official GitHub support.</p>
-  <h2>Where TextMate grammars are used</h2>
-  <p>TextMate is a grammar format for identifying token scopes; editors and code-hosting tools consume those scopes for highlighting. It is a widely reused format, not a single editor or a guarantee of support everywhere.</p>
-  <div class="contexts">
-    <article class="context">
-      <h3>Editors and IDEs</h3>
-      <p><a href="https://code.visualstudio.com/api/language-extensions/syntax-highlight-guide">VS Code uses TextMate grammars</a> for syntax tokenization, and many other editors and IDEs have adopted the format. Themes use token scopes to choose colors; embedded-language scopes can also support editor behaviors.</p>
-    </article>
-    <article class="context">
-      <h3>GitHub code views</h3>
-      <p><a href="https://docs.github.com/en/get-started/writing-on-github/working-with-advanced-formatting/creating-and-highlighting-code-blocks">GitHub uses Linguist</a> to detect languages and select third-party grammars for syntax highlighting. <a href="https://github.com/github-linguist/linguist/blob/main/vendor/README.md">Linguist's grammar catalog</a> is the relevant path for proposing a grammar; this prototype is not yet supported by GitHub.</p>
-    </article>
-    <article class="context">
-      <h3>Embedded expressions</h3>
-      <p>Injection grammars can apply one language's scopes inside another language's file. The examples below explore PromQL in Prometheus YAML rules and simple Go, Python, JSON, and Rust <code>expr</code> values.</p>
-    </article>
+  <div class="shell">
+    <header class="topbar">
+      <a class="brand" href="https://github.com/celian-garcia/promql-textmate"><span class="brand-mark" aria-hidden="true">&lt;/&gt;</span><span>PROMQL TEXTMATE LAB</span></a>
+      <span class="top-label">Experimental preview</span>
+    </header>
+    <main>
+      <section class="hero">
+        <span class="eyebrow"><span class="eyebrow-dot"></span> A syntax-highlighting feasibility study</span>
+        <h1>PromQL,<br><span>in context.</span></h1>
+        <p class="hero-copy">What if a PromQL expression could stand out inside the files where people already write it? Explore a small TextMate injection prototype across Prometheus rules and familiar code formats.</p>
+        <div class="hero-meta">
+          <span class="meta-chip">5 host-language examples</span>
+          <span class="meta-chip">1 shared PromQL grammar</span>
+          <span class="meta-chip">Hover tokens for scopes</span>
+        </div>
+      </section>
+
+      <aside class="experiment-note">
+        <span class="note-icon" aria-hidden="true">!</span>
+        <div>
+          <strong>Experiment only — feedback wanted</strong>
+          <p>This preview is for judging whether the look and feel is acceptable and whether highlighting PromQL in these contexts would be useful. It is not production-ready or official GitHub support.</p>
+        </div>
+      </aside>
+
+      <section class="section" aria-labelledby="reach-title">
+        <p class="section-kicker">Why TextMate?</p>
+        <h2 class="section-title" id="reach-title">A grammar format with reach.</h2>
+        <p class="section-intro">TextMate assigns scopes to tokens; editors and code-hosting tools consume those scopes for highlighting and related editor features. It is a reusable format—not a single editor, and not automatic support everywhere.</p>
+        <div class="context-grid">
+          <article class="context-card">
+            <span class="card-index">01 / EDITORS</span>
+            <h3>Editors & IDEs</h3>
+            <p><a href="https://code.visualstudio.com/api/language-extensions/syntax-highlight-guide" target="_blank" rel="noreferrer">VS Code uses TextMate grammars</a> for syntax tokenization, and many other editors and IDEs have adopted the format. Themes map token scopes to colors; embedded scopes can also inform editor behavior.</p>
+          </article>
+          <article class="context-card">
+            <span class="card-index">02 / GITHUB</span>
+            <h3>GitHub code views</h3>
+            <p><a href="https://docs.github.com/en/get-started/writing-on-github/working-with-advanced-formatting/creating-and-highlighting-code-blocks" target="_blank" rel="noreferrer">GitHub uses Linguist</a> to detect languages and select third-party grammars for syntax highlighting. <a href="https://github.com/github-linguist/linguist/blob/main/vendor/README.md" target="_blank" rel="noreferrer">Linguist's grammar catalog</a> is the relevant path to propose support; this prototype is not yet supported by GitHub.</p>
+          </article>
+          <article class="context-card">
+            <span class="card-index">03 / INJECTIONS</span>
+            <h3>Embedded expressions</h3>
+            <p>Injection grammars can scope one language inside another. Here, the experiment places PromQL inside YAML rule expressions and simple <code>expr</code> values in Go, Python, JSON, and Rust.</p>
+          </article>
+        </div>
+      </section>
+
+      <section class="section" aria-labelledby="examples-title">
+        <div class="examples-heading">
+          <div>
+            <p class="section-kicker">Look & feel</p>
+            <h2 class="section-title" id="examples-title">Same query, different homes.</h2>
+            <p class="section-intro">These deliberately simple triggers help compare the visual result—not prove production-grade parsing.</p>
+          </div>
+          <span class="examples-count">01 — 05 / DEMOS</span>
+        </div>
+        <div class="example-grid">${cards}
+        </div>
+        <div class="legend" aria-label="Syntax color legend">
+          <span class="legend-item"><span class="swatch" style="background:#9be7a5"></span>Host key</span>
+          <span class="legend-item"><span class="swatch" style="background:#ff7b8b"></span>Operator / modifier</span>
+          <span class="legend-item"><span class="swatch" style="background:#d6a5ff"></span>PromQL function</span>
+          <span class="legend-item"><span class="swatch" style="background:#ffc078"></span>Metric / identifier</span>
+          <span class="legend-item"><span class="swatch" style="background:#83c7ff"></span>Duration / number</span>
+        </div>
+        <p class="fine-print">Minimal host grammars and a custom GitHub-inspired palette power this demo; GitHub.com uses its own production renderer. The host-language triggers are heuristic, and the YAML rule matcher does not yet verify that <code>expr:</code> belongs to an alerting or recording rule.</p>
+      </section>
+    </main>
+    <footer>
+      <span>PromQL TextMate Lab · a community experiment</span>
+      <a href="https://github.com/celian-garcia/promql-textmate">View source on GitHub ↗</a>
+    </footer>
   </div>
-  ${cards}
-  <div class="legend">
-    <span style="color:#7ee787">YAML key / JSON property</span>
-    <span style="color:#ff7b72">aggregation / modifier / operator</span>
-    <span style="color:#d2a8ff">function</span>
-    <span style="color:#ffa657">metric or identifier</span>
-    <span style="color:#79c0ff">duration / number</span>
-  </div>
-  <p>This preview uses minimal host grammars and a GitHub-like dark palette, not GitHub.com's production renderer. The code-language triggers are intentionally simple feasibility demos, not complete parsers.</p>
 </body>
 </html>`;
 }
