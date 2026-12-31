@@ -12,7 +12,7 @@ const longPromql = [
 const examples = [
   {
     title: "Prometheus rules",
-    context: "Alerting & recording rules",
+    context: "Inline alert + multiline recording rule",
     scope: "source.yaml",
     source: [
       "groups:",
@@ -28,48 +28,68 @@ const examples = [
     ].join("\n")
   },
   {
+    title: "JSON",
+    context: "Inline expression in a rule configuration",
+    scope: "source.json",
+    source: [
+      "{",
+      '  "groups": [{',
+      '    "name": "example",',
+      '    "rules": [{',
+      '      "record": "job:http_requests:rate5m",',
+      '      "expr": "sum by (job) (rate(http_requests_total[5m]))"',
+      "    }]",
+      "  }]",
+      "}"
+    ].join("\n")
+  },
+  {
     title: "Go",
-    context: "Raw multiline string · Go comments",
+    context: "Function, comment, and raw multiline string",
     scope: "source.go",
     source: [
       "package main",
       "",
-      "func main() {",
+      "import \"fmt\"",
+      "",
+      "func buildQuery() string {",
       "  // A longer PromQL expression in a Go raw string.",
       "  expr := `",
       ...longPromql.split("\n").map((line) => `    ${line}`),
       "  `",
+      "  return expr",
+      "}",
+      "",
+      "func main() {",
+      "  fmt.Println(buildQuery())",
       "}"
     ].join("\n")
   },
   {
     title: "Python",
-    context: "Triple-quoted multiline string",
+    context: "Function and triple-quoted multiline string",
     scope: "source.python",
     source: [
-      "expr = \"\"\"",
-      ...longPromql.split("\n").map((line) => `    ${line}`),
-      "\"\"\""
-    ].join("\n")
-  },
-  {
-    title: "JSON",
-    context: "Escaped multiline property",
-    scope: "source.json",
-    source: [
-      "{",
-      `  "expr": ${JSON.stringify(longPromql)}`,
-      "}"
+      "def build_query():",
+      "    # Query consumed by a recording-rule generator.",
+      "    expr = \"\"\"",
+      ...longPromql.split("\n").map((line) => `        ${line}`),
+      "    \"\"\"",
+      "    return expr"
     ].join("\n")
   },
   {
     title: "Rust",
-    context: "Raw multiline string",
+    context: "Function and raw multiline string",
     scope: "source.rust",
     source: [
-      "let expr = r#\"",
+      "fn build_query() -> &'static str {",
+      "    // Query used by the rule builder.",
+      "    let expr = r#\"",
       ...longPromql.split("\n").map((line) => `    ${line}`),
-      "\"#;"
+      "    \"#;",
+      "    expr",
+      "}"
     ].join("\n")
   }
 ];
@@ -103,7 +123,7 @@ function render(source, scopeName) {
 
 export function createPreviewPage() {
   const cards = examples.map(({ title, context, source, scope }) => `
-    <article class="example-card${scope === "source.yaml" ? " example-card-wide" : ""}">
+    <article class="example-card">
       <div class="example-heading">
         <div>
           <h3>${title}</h3>
@@ -148,25 +168,24 @@ export function createPreviewPage() {
     a { color: #a9c8ff; text-decoration-color: rgba(169, 200, 255, .42); text-underline-offset: 3px; }
     a:hover { color: #d3e2ff; text-decoration-color: currentColor; }
     .shell { width: min(1120px, calc(100% - 48px)); margin: 0 auto; }
-    .topbar { display: flex; align-items: center; justify-content: space-between; padding: 26px 0; border-bottom: 1px solid var(--line); }
+    .topbar { display: flex; align-items: center; justify-content: space-between; padding: 14px 0; border-bottom: 1px solid var(--line); }
     .brand { display: inline-flex; gap: 10px; align-items: center; color: #f2f4f9; font-size: 13px; font-weight: 750; letter-spacing: .12em; text-decoration: none; }
     .brand-mark { display: grid; width: 30px; height: 30px; place-items: center; border: 1px solid rgba(141, 230, 202, .32); border-radius: 9px; background: rgba(141, 230, 202, .08); color: var(--mint); font: 700 12px/1 ui-monospace, monospace; letter-spacing: -.08em; }
     .top-label, .eyebrow, .scope-label { font: 11px/1.4 ui-monospace, SFMono-Regular, Menlo, monospace; letter-spacing: .08em; text-transform: uppercase; }
     .top-label { padding: 7px 10px; border: 1px solid rgba(183, 163, 255, .25); border-radius: 999px; background: rgba(183, 163, 255, .07); color: #c8baff; }
     main { padding: 0 0 72px; }
-    .hero { max-width: 790px; padding: 76px 0 38px; }
+    .hero { max-width: 900px; padding: 16px 0 12px; }
     .eyebrow { display: inline-flex; align-items: center; gap: 9px; color: var(--mint); }
     .eyebrow-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--mint); box-shadow: 0 0 16px rgba(141, 230, 202, .75); }
-    h1 { margin: 18px 0 14px; font-size: clamp(42px, 7vw, 72px); font-weight: 690; letter-spacing: -.065em; line-height: .99; }
+    h1 { margin: 8px 0 6px; font-size: clamp(34px, 4.7vw, 52px); font-weight: 690; letter-spacing: -.065em; line-height: 1.05; }
     h1 span { color: transparent; background: linear-gradient(105deg, #a9c8ff 5%, #c3a9ff 48%, #8de6ca 100%); background-clip: text; -webkit-background-clip: text; }
-    .hero-copy { max-width: 650px; margin: 0; color: #b1bbcc; font-size: clamp(16px, 2vw, 19px); line-height: 1.65; }
-    .hero-meta { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 26px; }
-    .meta-chip { padding: 7px 11px; border: 1px solid var(--line); border-radius: 999px; background: rgba(255, 255, 255, .025); color: #c0c9d8; font-size: 12px; }
-    .experiment-note { display: flex; gap: 15px; align-items: flex-start; margin: 10px 0 68px; padding: 18px 20px; border: 1px solid rgba(243, 190, 113, .25); border-radius: 13px; background: linear-gradient(110deg, rgba(243, 190, 113, .085), rgba(17, 24, 39, .62) 55%); }
-    .note-icon { display: grid; flex: 0 0 25px; height: 25px; place-items: center; border: 1px solid rgba(243, 190, 113, .42); border-radius: 50%; color: #f3c780; font: 700 13px/1 ui-monospace, monospace; }
-    .experiment-note strong { display: block; margin: 0 0 3px; color: #f4d5a5; font-size: 13px; }
-    .experiment-note p { margin: 0; color: #b9b3a9; font-size: 13px; line-height: 1.55; }
-    .section { margin-top: 64px; }
+    .hero-copy { max-width: 700px; margin: 0; color: #b1bbcc; font-size: 15px; line-height: 1.5; }
+    .experiment-note { display: flex; gap: 11px; align-items: center; margin: 0 0 18px; padding: 8px 12px; border: 1px solid rgba(243, 190, 113, .25); border-radius: 11px; background: linear-gradient(110deg, rgba(243, 190, 113, .085), rgba(17, 24, 39, .62) 55%); }
+    .note-icon { display: grid; flex: 0 0 20px; height: 20px; place-items: center; border: 1px solid rgba(243, 190, 113, .42); border-radius: 50%; color: #f3c780; font: 700 11px/1 ui-monospace, monospace; }
+    .experiment-note strong { display: inline; margin: 0 7px 0 0; color: #f4d5a5; font-size: 12px; }
+    .experiment-note p { display: inline; margin: 0; color: #b9b3a9; font-size: 12px; line-height: 1.45; }
+    .section { margin-top: 46px; }
+    .examples-section { margin-top: 8px; }
     .section-kicker { margin: 0 0 7px; color: var(--mint); font: 11px/1.4 ui-monospace, SFMono-Regular, Menlo, monospace; letter-spacing: .12em; text-transform: uppercase; }
     .section-title { margin: 0; font-size: clamp(25px, 3.5vw, 36px); font-weight: 620; letter-spacing: -.04em; line-height: 1.15; }
     .section-intro { max-width: 675px; margin: 12px 0 0; color: var(--muted); font-size: 14px; }
@@ -179,7 +198,8 @@ export function createPreviewPage() {
     .examples-count { color: #9eaac0; font: 12px/1.5 ui-monospace, SFMono-Regular, Menlo, monospace; }
     .example-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 15px; margin-top: 25px; }
     .example-card { min-width: 0; overflow: hidden; border: 1px solid var(--line); border-radius: 13px; background: var(--panel); box-shadow: 0 15px 40px rgba(0, 0, 0, .18); }
-    .example-card-wide { grid-column: 1 / -1; }
+    .example-card:first-child { border-color: rgba(141, 230, 202, .28); }
+    .example-card:first-child .example-heading { background: rgba(141, 230, 202, .035); }
     .example-heading { display: flex; min-height: 66px; align-items: center; justify-content: space-between; gap: 16px; padding: 13px 17px; border-bottom: 1px solid var(--line); }
     .example-heading h3 { margin: 0; font-size: 14px; font-weight: 630; }
     .example-heading p { margin: 2px 0 0; color: #8995a8; font-size: 11px; }
@@ -200,14 +220,14 @@ export function createPreviewPage() {
     }
     @media (max-width: 560px) {
       .shell { width: min(100% - 32px, 1120px); }
-      .topbar { padding: 18px 0; }
+      .topbar { padding: 12px 0; }
       .brand { font-size: 11px; }
       .top-label { padding: 6px 8px; font-size: 9px; }
-      .hero { padding: 59px 0 28px; }
-      .experiment-note { margin-bottom: 52px; padding: 15px; }
-      .section { margin-top: 52px; }
+      .hero { padding: 14px 0 10px; }
+      .experiment-note { align-items: flex-start; margin-bottom: 16px; }
+      .experiment-note strong { display: block; margin-bottom: 2px; }
+      .section { margin-top: 38px; }
       .example-grid { grid-template-columns: 1fr; }
-      .example-card-wide { grid-column: auto; }
       pre { padding: 14px; font-size: 11px; }
       .scope-label { font-size: 8px; }
     }
@@ -222,13 +242,8 @@ export function createPreviewPage() {
     <main>
       <section class="hero">
         <span class="eyebrow"><span class="eyebrow-dot"></span> A syntax-highlighting feasibility study</span>
-        <h1>PromQL,<br><span>in context.</span></h1>
-        <p class="hero-copy">What if a PromQL expression could stand out inside the files where people already write it? Explore a small TextMate injection prototype across Prometheus rules and familiar code formats.</p>
-        <div class="hero-meta">
-          <span class="meta-chip">5 host-language examples</span>
-          <span class="meta-chip">1 shared PromQL grammar</span>
-          <span class="meta-chip">Hover tokens for scopes</span>
-        </div>
+        <h1>PromQL, <span>in context.</span></h1>
+        <p class="hero-copy">A quick look at PromQL highlighting in the files where people write it.</p>
       </section>
 
       <aside class="experiment-note">
@@ -238,6 +253,27 @@ export function createPreviewPage() {
           <p>This preview is for judging whether the look and feel is acceptable and whether highlighting PromQL in these contexts would be useful. It is not production-ready or official GitHub support.</p>
         </div>
       </aside>
+
+      <section class="section examples-section" aria-labelledby="examples-title">
+        <div class="examples-heading">
+          <div>
+            <p class="section-kicker">Look & feel</p>
+            <h2 class="section-title" id="examples-title">PromQL, in the files around it.</h2>
+            <p class="section-intro">YAML shows both inline and multiline rules; JSON sits beside it, with fuller code context below.</p>
+          </div>
+          <span class="examples-count">01 — 05 / DEMOS</span>
+        </div>
+        <div class="example-grid">${cards}
+        </div>
+        <div class="legend" aria-label="Syntax color legend">
+          <span class="legend-item"><span class="swatch" style="background:#9be7a5"></span>Host key</span>
+          <span class="legend-item"><span class="swatch" style="background:#ff7b8b"></span>Operator / modifier</span>
+          <span class="legend-item"><span class="swatch" style="background:#d6a5ff"></span>PromQL function</span>
+          <span class="legend-item"><span class="swatch" style="background:#ffc078"></span>Metric / identifier</span>
+          <span class="legend-item"><span class="swatch" style="background:#83c7ff"></span>Duration / number</span>
+        </div>
+        <p class="fine-print">Minimal host grammars and a custom GitHub-inspired palette power this demo; GitHub.com uses its own production renderer. The host-language triggers are heuristic, and the YAML rule matcher does not yet verify that <code>expr:</code> belongs to an alerting or recording rule.</p>
+      </section>
 
       <section class="section" aria-labelledby="reach-title">
         <p class="section-kicker">Why TextMate?</p>
@@ -260,27 +296,6 @@ export function createPreviewPage() {
             <p>Injection grammars can scope one language inside another. Here, the experiment places PromQL inside YAML rule expressions and simple <code>expr</code> values in Go, Python, JSON, and Rust.</p>
           </article>
         </div>
-      </section>
-
-      <section class="section" aria-labelledby="examples-title">
-        <div class="examples-heading">
-          <div>
-            <p class="section-kicker">Look & feel</p>
-            <h2 class="section-title" id="examples-title">Same query, different homes.</h2>
-            <p class="section-intro">YAML pairs an inline query with a longer block expression. The other cards show only the long form; JSON represents line breaks with escaped <code>\\n</code>, as required by the format. These examples compare the visual result, not production-grade parsing.</p>
-          </div>
-          <span class="examples-count">01 — 05 / DEMOS</span>
-        </div>
-        <div class="example-grid">${cards}
-        </div>
-        <div class="legend" aria-label="Syntax color legend">
-          <span class="legend-item"><span class="swatch" style="background:#9be7a5"></span>Host key</span>
-          <span class="legend-item"><span class="swatch" style="background:#ff7b8b"></span>Operator / modifier</span>
-          <span class="legend-item"><span class="swatch" style="background:#d6a5ff"></span>PromQL function</span>
-          <span class="legend-item"><span class="swatch" style="background:#ffc078"></span>Metric / identifier</span>
-          <span class="legend-item"><span class="swatch" style="background:#83c7ff"></span>Duration / number</span>
-        </div>
-        <p class="fine-print">Minimal host grammars and a custom GitHub-inspired palette power this demo; GitHub.com uses its own production renderer. The host-language triggers are heuristic, and the YAML rule matcher does not yet verify that <code>expr:</code> belongs to an alerting or recording rule.</p>
       </section>
     </main>
     <footer>

@@ -5,12 +5,12 @@ prototype is for assessing whether the look and feel is acceptable and whether
 highlighting PromQL in these contexts would be useful; it is not production
 ready or official GitHub support.
 
-The YAML preview pairs one inline `expr:` with a longer block-scalar query.
-Other examples show the long form in Go, Python, JSON, and Rust; Go includes
-comments, and JSON represents line breaks with escaped `\n`. The YAML injection
-matches any `expr:` key and does not yet verify that it belongs to a Prometheus
-alerting or recording rule. These host-language triggers are deliberately
-heuristic, not complete parsers.
+The YAML preview pairs one inline `expr:` with a longer block-scalar query;
+the JSON rule configuration sits beside it with the inline expression. Go,
+Python, and Rust show the longer query within surrounding code, with Go
+comments. The YAML injection matches any `expr:` key and does not yet verify
+that it belongs to a Prometheus alerting or recording rule. These
+host-language triggers are deliberately heuristic, not complete parsers.
 
 ## Preview
 
