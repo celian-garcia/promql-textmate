@@ -347,8 +347,7 @@ export function createPreviewPage() {
           <article class="context-card">
             <span class="card-index">01 / EDITORS</span>
             <h3>VS Code & IntelliJ IDEA</h3>
-            <p><a href="https://code.visualstudio.com/api/language-extensions/syntax-highlight-guide" target="_blank" rel="noreferrer">VS Code</a> uses TextMate for syntax tokenization; <a href="https://www.jetbrains.com/help/idea/textmate.html" target="_blank" rel="noreferrer">IntelliJ IDEA</a> also supports imported TextMate bundles. This grammar still needs packaging and validation there, especially for injections.</p>
-            <p>The separate <a href="https://github.com/celian-garcia/promql-intellij" target="_blank" rel="noreferrer">PromQL IntelliJ plugin</a> already highlights PromQL, but uses its own Kotlin lexer and IntelliJ injection, not this TextMate grammar.</p>
+            <p><a href="https://code.visualstudio.com/api/language-extensions/syntax-highlight-guide" target="_blank" rel="noreferrer">VS Code uses TextMate grammars</a> for syntax tokenization, and <a href="https://www.jetbrains.com/help/idea/textmate.html" target="_blank" rel="noreferrer">IntelliJ IDEA also supports TextMate bundles</a>. Themes map token scopes to colors; embedded scopes can also inform editor behavior.</p>
           </article>
           <article class="context-card">
             <span class="card-index">02 / GITHUB</span>
