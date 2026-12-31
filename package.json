@@ -1,0 +1,14 @@
+{
+  "name": "promql-textmate",
+  "version": "0.1.0",
+  "private": true,
+  "description": "TextMate grammar and YAML injection prototype for PromQL.",
+  "type": "module",
+  "scripts": {
+    "test": "node --test test/textmate-injection.js"
+  },
+  "devDependencies": {
+    "vscode-oniguruma": "^2.0.1",
+    "vscode-textmate": "^9.4.1"
+  }
+}
