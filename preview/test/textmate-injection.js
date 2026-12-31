@@ -75,6 +75,23 @@ test("ends block-scalar injection at a less-indented rule", () => {
   assert.ok(lines[7].some(({ scopes }) => scopes.includes("meta.embedded.promql")));
 });
 
+test("highlights single-quoted and raw PromQL strings and extended syntax", () => {
+  const lines = tokenize([
+    "expr: |",
+    "  double_exponential_smoothing(metric{a='one', b=`two`}[5m], 0.1, 0.2)",
+    "  anchored"
+  ].join("\n"));
+  const tokens = lines.flat();
+  for (const [text, scope] of [
+    ["double_exponential_smoothing", "support.function.promql"],
+    ["one", "string.quoted.single.promql"],
+    ["two", "string.quoted.other.raw.promql"],
+    ["anchored", "keyword.control.promql"]
+  ]) {
+    assert.ok(tokens.some((token) => token.text.includes(text) && token.scopes.includes(scope)));
+  }
+});
+
 test("does not inject ordinary YAML values or quoted expr values yet", () => {
   const lines = tokenize([
     "query: sum(rate(http_requests_total[5m]))",
