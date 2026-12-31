@@ -27,7 +27,9 @@ npm run preview
 ```
 
 The local preview shows YAML, Go, Python, JSON, and Rust examples at
-`http://127.0.0.1:4173`.
+`http://127.0.0.1:4173`. Its **Text | Code** switch toggles between the
+highlighted examples and the small JavaScript renderer loop that turns
+TextMate tokens into styled HTML.
 
 ## Where TextMate is used
 

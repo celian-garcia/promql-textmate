@@ -9,6 +9,19 @@ const longPromql = [
   ")"
 ].join("\n");
 
+const rendererSnippet = [
+  "function render(source, scopeName) {",
+  "  const lines = tokenize(source, scopeName);",
+  "  return lines.map((tokens) =>",
+  "    tokens.map(({ text, scopes }) => {",
+  "      const color = colorForScope(scopes);",
+  "      const scope = scopes.at(-1) ?? \"\";",
+  "      return `<span style=\"color:${color}\" title=\"${escapeHtml(scope)}\">${escapeHtml(text)}</span>`;",
+  "    }).join(\"\")",
+  "  ).join(\"\\n\");",
+  "}"
+].join("\n");
+
 const examples = [
   {
     title: "Prometheus rules",
@@ -196,6 +209,11 @@ export function createPreviewPage() {
     .context-card p { margin: 0; color: var(--muted); font-size: 13px; line-height: 1.65; }
     .examples-heading { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: end; gap: 18px; }
     .examples-count { color: #9eaac0; font: 12px/1.5 ui-monospace, SFMono-Regular, Menlo, monospace; }
+    .view-controls { display: flex; align-items: center; gap: 13px; }
+    .view-toggle { display: inline-flex; gap: 3px; padding: 3px; border: 1px solid var(--line); border-radius: 9px; background: rgba(5, 8, 14, .55); }
+    .view-toggle button { padding: 6px 12px; border: 0; border-radius: 6px; background: transparent; color: #9eaac0; font: 12px/1.2 ui-monospace, SFMono-Regular, Menlo, monospace; cursor: pointer; }
+    .view-toggle button[aria-pressed="true"] { background: rgba(141, 230, 202, .13); color: var(--mint); }
+    .view-toggle button:focus-visible { outline: 2px solid var(--mint); outline-offset: 2px; }
     .example-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 15px; margin-top: 25px; }
     .example-card { min-width: 0; overflow: hidden; border: 1px solid var(--line); border-radius: 13px; background: var(--panel); box-shadow: 0 15px 40px rgba(0, 0, 0, .18); }
     .example-card:first-child { border-color: rgba(141, 230, 202, .28); }
@@ -211,6 +229,12 @@ export function createPreviewPage() {
     .legend-item { display: inline-flex; align-items: center; gap: 7px; }
     .swatch { width: 7px; height: 7px; border-radius: 50%; }
     .fine-print { margin: 24px 0 0; color: #7f8a9e; font-size: 12px; line-height: 1.65; }
+    .code-panel { margin-top: 25px; overflow: hidden; border: 1px solid var(--line); border-radius: 13px; background: var(--panel); }
+    .code-panel-heading { padding: 16px 18px; border-bottom: 1px solid var(--line); }
+    .code-panel-heading h3 { margin: 0; font-size: 14px; }
+    .code-panel-heading p { margin: 4px 0 0; color: var(--muted); font-size: 12px; }
+    .code-panel pre { background: rgba(5, 8, 14, .4); }
+    .view-panel[hidden] { display: none; }
     footer { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 10px; padding: 22px 0 30px; border-top: 1px solid var(--line); color: #7f8a9e; font-size: 11px; }
     footer a { color: #a8b7ce; }
     @media (max-width: 760px) {
@@ -261,18 +285,36 @@ export function createPreviewPage() {
             <h2 class="section-title" id="examples-title">PromQL, in the files around it.</h2>
             <p class="section-intro">YAML shows both inline and multiline rules; JSON sits beside it, with fuller code context below.</p>
           </div>
-          <span class="examples-count">01 — 05 / DEMOS</span>
+          <div class="view-controls">
+            <span class="examples-count">VIEW</span>
+            <div class="view-toggle" role="group" aria-label="Switch between rendered examples and JavaScript">
+              <button type="button" data-view="text" aria-pressed="true">Text</button>
+              <button type="button" data-view="code" aria-pressed="false">Code</button>
+            </div>
+          </div>
         </div>
-        <div class="example-grid">${cards}
+        <div class="view-panel" data-view-panel="text">
+          <div class="example-grid">${cards}
+          </div>
+          <div class="legend" aria-label="Syntax color legend">
+            <span class="legend-item"><span class="swatch" style="background:#9be7a5"></span>Host key</span>
+            <span class="legend-item"><span class="swatch" style="background:#ff7b8b"></span>Operator / modifier</span>
+            <span class="legend-item"><span class="swatch" style="background:#d6a5ff"></span>PromQL function</span>
+            <span class="legend-item"><span class="swatch" style="background:#ffc078"></span>Metric / identifier</span>
+            <span class="legend-item"><span class="swatch" style="background:#83c7ff"></span>Duration / number</span>
+          </div>
+          <p class="fine-print">Minimal host grammars and a custom GitHub-inspired palette power this demo; GitHub.com uses its own production renderer. The host-language triggers are heuristic, and the YAML rule matcher does not yet verify that <code>expr:</code> belongs to an alerting or recording rule.</p>
         </div>
-        <div class="legend" aria-label="Syntax color legend">
-          <span class="legend-item"><span class="swatch" style="background:#9be7a5"></span>Host key</span>
-          <span class="legend-item"><span class="swatch" style="background:#ff7b8b"></span>Operator / modifier</span>
-          <span class="legend-item"><span class="swatch" style="background:#d6a5ff"></span>PromQL function</span>
-          <span class="legend-item"><span class="swatch" style="background:#ffc078"></span>Metric / identifier</span>
-          <span class="legend-item"><span class="swatch" style="background:#83c7ff"></span>Duration / number</span>
+        <div class="view-panel" data-view-panel="code" hidden>
+          <article class="code-panel">
+            <div class="code-panel-heading">
+              <h3>Minimal JavaScript renderer</h3>
+              <p>TextMate supplies the tokens and scopes; this loop escapes each token and turns the scopes into styled HTML.</p>
+            </div>
+            <pre><code>${escapeHtml(rendererSnippet)}</code></pre>
+          </article>
+          <p class="fine-print">The complete static preview and grammar loading are in <a href="https://github.com/celian-garcia/promql-textmate/blob/main/src/preview-page.js">the page source</a> and <a href="https://github.com/celian-garcia/promql-textmate/blob/main/src/tokenize.js">the tokenizer</a>.</p>
         </div>
-        <p class="fine-print">Minimal host grammars and a custom GitHub-inspired palette power this demo; GitHub.com uses its own production renderer. The host-language triggers are heuristic, and the YAML rule matcher does not yet verify that <code>expr:</code> belongs to an alerting or recording rule.</p>
       </section>
 
       <section class="section" aria-labelledby="reach-title">
@@ -303,6 +345,20 @@ export function createPreviewPage() {
       <a href="https://github.com/celian-garcia/promql-textmate">View source on GitHub ↗</a>
     </footer>
   </div>
+  <script>
+    const viewButtons = document.querySelectorAll("[data-view]");
+    const viewPanels = document.querySelectorAll("[data-view-panel]");
+    viewButtons.forEach((button) => {
+      button.addEventListener("click", () => {
+        viewButtons.forEach((item) => {
+          item.setAttribute("aria-pressed", String(item === button));
+        });
+        viewPanels.forEach((panel) => {
+          panel.hidden = panel.dataset.viewPanel !== button.dataset.view;
+        });
+      });
+    });
+  </script>
 </body>
 </html>`;
 }
