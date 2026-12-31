@@ -11,7 +11,7 @@
         "6": { "name": "keyword.operator.block-scalar.yaml" }
       },
       "contentName": "meta.embedded.promql",
-      "end": "(?=^\\1\\S)",
+      "end": "(?=^(?!\\1[\\t ]|[\\t ]*$))",
       "patterns": [
         { "include": "source.promql" }
       ]
