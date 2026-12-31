@@ -1,0 +1,23 @@
+{
+  "name": "PromQL in Go strings",
+  "scopeName": "injection.promql.go",
+  "injectionSelector": "L:source.go",
+  "patterns": [
+    {
+      "begin": "\\b(expr)([\\t ]*)(?::=|=)([\\t ]*)(\")",
+      "beginCaptures": {
+        "1": { "name": "variable.other.go" },
+        "3": { "name": "keyword.operator.assignment.go" },
+        "5": { "name": "punctuation.definition.string.begin.go" }
+      },
+      "contentName": "meta.embedded.promql",
+      "end": "\"",
+      "endCaptures": {
+        "0": { "name": "punctuation.definition.string.end.go" }
+      },
+      "patterns": [
+        { "include": "source.promql" }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,23 @@
+{
+  "name": "PromQL in Python strings",
+  "scopeName": "injection.promql.python",
+  "injectionSelector": "L:source.python",
+  "patterns": [
+    {
+      "begin": "\\b(expr)([\\t ]*)(=)([\\t ]*)(\")",
+      "beginCaptures": {
+        "1": { "name": "variable.other.python" },
+        "3": { "name": "keyword.operator.assignment.python" },
+        "5": { "name": "punctuation.definition.string.begin.python" }
+      },
+      "contentName": "meta.embedded.promql",
+      "end": "\"",
+      "endCaptures": {
+        "0": { "name": "punctuation.definition.string.end.python" }
+      },
+      "patterns": [
+        { "include": "source.promql" }
+      ]
+    }
+  ]
+}

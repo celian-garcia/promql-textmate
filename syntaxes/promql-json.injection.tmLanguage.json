@@ -1,0 +1,23 @@
+{
+  "name": "PromQL in JSON expr strings",
+  "scopeName": "injection.promql.json",
+  "injectionSelector": "L:source.json",
+  "patterns": [
+    {
+      "begin": "([\"])(expr)([\"])([\\t ]*)(:)([\\t ]*)([\"])",
+      "beginCaptures": {
+        "2": { "name": "entity.name.tag.json" },
+        "5": { "name": "punctuation.separator.key-value.json" },
+        "7": { "name": "punctuation.definition.string.begin.json" }
+      },
+      "contentName": "meta.embedded.promql",
+      "end": "\"",
+      "endCaptures": {
+        "0": { "name": "punctuation.definition.string.end.json" }
+      },
+      "patterns": [
+        { "include": "source.promql" }
+      ]
+    }
+  ]
+}
