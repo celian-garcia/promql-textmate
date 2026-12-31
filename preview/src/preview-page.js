@@ -1,4 +1,20 @@
-import { tokenize } from "./tokenize.js";
+import { createHighlighter } from "shiki";
+import { grammars, injections } from "./tokenize.js";
+
+const highlighter = await createHighlighter({
+  themes: ["github-dark"],
+  langs: [
+    "yaml", "json", "go", "python", "rust", "javascript",
+    grammars.get("source.promql"),
+    ...[...injections].map(([hostScope, { scope }]) => ({
+      ...grammars.get(scope),
+      name: scope,
+      injectTo: [hostScope]
+    }))
+  ]
+});
+
+const extensions = { yaml: "yaml", json: "json", go: "go", python: "py", rust: "rs" };
 
 const longPromql = [
   "histogram_quantile(",
@@ -94,75 +110,34 @@ const examples = [
   }
 ];
 
-function escapeHtml(text) {
-  return text.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;");
-}
-
-function colorForScope(scopes) {
-  const scope = scopes.at(-1) ?? "";
-
-  if (scope.includes("comment")) return "#8995a8";
-  if (scope.includes("keyword.operator.aggregate") || scope.includes("keyword.control")) return "#ff7b8b";
-  if (scope.includes("support.function")) return "#d6a5ff";
-  if (scope.includes("constant.numeric") || scope.includes("constant.language")) return "#83c7ff";
-  if (scope.includes("string")) return "#a5e1d3";
-  if (scope.includes("variable.other")) return "#ffc078";
-  if (scope.includes("entity.name.tag")) return "#9be7a5";
-  if (scope.includes("keyword.operator")) return "#ff7b8b";
-  return "#e9edf5";
-}
-
 function render(source, scopeName) {
-  return tokenize(source, scopeName).map((tokens) =>
-    tokens.map(({ text, scopes }) => {
-      const scope = scopes.at(-1) ?? "";
-      return `<span style="color:${colorForScope(scopes)}" title="${escapeHtml(scope)}">${escapeHtml(text)}</span>`;
-    }).join("")
-  ).join("\n");
+  return highlighter.codeToHtml(source, {
+    lang: scopeName === "source.js" ? "javascript" : scopeName.slice("source.".length),
+    theme: "github-dark"
+  });
 }
 
-function renderCall(source, scopeName) {
-  const sourceLines = source.split("\n")
-    .map((line) => `  ${JSON.stringify(line)}`)
-    .join(",\n");
+export function renderCall(scopeName) {
+  const { file } = injections.get(scopeName);
+  const language = scopeName.slice("source.".length);
+  const extension = extensions[language];
   return [
-    "// Load TextMate tokens, escape their text, and turn scopes into HTML.",
-    'import { tokenize } from "./tokenize.js";',
+    'import { readFile } from "node:fs/promises";',
+    'import { createHighlighter } from "shiki";',
     "",
-    "const source = [",
-    sourceLines,
-    '].join("\\n");',
-    `const scopeName = ${JSON.stringify(scopeName)};`,
+    "const grammar = async (file) =>",
+    '  JSON.parse(await readFile(`./lib/syntaxes/${file}`, "utf8"));',
     "",
-    "function escapeHtml(text) {",
-    '  return text.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;");',
-    "}",
+    "const highlighter = await createHighlighter({",
+    '  themes: ["github-dark"],',
+    `  langs: ["${language}", await grammar("promql.tmLanguage.json"), {`,
+    `    ...await grammar("${file}"),`,
+    `    name: "promql-${language}", injectTo: ["${scopeName}"]`,
+    "  }]",
+    "});",
     "",
-    "function colorForScope(scopes) {",
-    '  const scope = scopes.at(-1) ?? "";',
-    '  if (scope.includes("comment")) return "#8995a8";',
-    '  if (scope.includes("keyword.operator.aggregate") || scope.includes("keyword.control")) return "#ff7b8b";',
-    '  if (scope.includes("support.function")) return "#d6a5ff";',
-    '  if (scope.includes("constant.numeric") || scope.includes("constant.language")) return "#83c7ff";',
-    '  if (scope.includes("string")) return "#a5e1d3";',
-    '  if (scope.includes("variable.other")) return "#ffc078";',
-    '  if (scope.includes("entity.name.tag")) return "#9be7a5";',
-    '  if (scope.includes("keyword.operator")) return "#ff7b8b";',
-    '  return "#e9edf5";',
-    "}",
-    "",
-    "function render(source, scopeName) {",
-    "  const lines = tokenize(source, scopeName);",
-    "  return lines.map(function (tokens) {",
-    "    return tokens.map(function (token) {",
-    '      const scope = escapeHtml(token.scopes.at(-1) ?? "");',
-    "      const color = colorForScope(token.scopes);",
-    '      return "<span style=\\"color:" + color + "\\" title=\\"" + scope + "\\">" + escapeHtml(token.text) + "</span>";',
-    '    }).join("");',
-    '  }).join("\\n");',
-    "}",
-    "",
-    'document.querySelector("#output").innerHTML = render(source, scopeName);'
+    `const source = await readFile("example.${extension}", "utf8");`,
+    `console.log(highlighter.codeToHtml(source, { lang: "${language}", theme: "github-dark" }));`
   ].join("\n");
 }
 
@@ -183,11 +158,11 @@ export function createPreviewPage() {
         </div>
       </div>
       <div data-card-panel="text">
-        <pre><code>${render(source, scope)}</code></pre>
+        ${render(source, scope)}
       </div>
       <div data-card-panel="code" hidden>
-        <p class="code-caption">Source sample → TextMate tokens → colored HTML</p>
-        <pre><code>${render(renderCall(source, scope), "source.js")}</code></pre>
+        <p class="code-caption">Node.js 20+ · Save the Text sample as example.${extensions[scope.slice("source.".length)]} · Run this as an <code>.mjs</code> file from the repository root</p>
+        ${render(renderCall(scope), "source.js")}
       </div>
     </article>`).join("");
 
@@ -330,13 +305,12 @@ export function createPreviewPage() {
         <div class="example-grid">${cards}
         </div>
         <div class="legend" aria-label="Syntax color legend">
-          <span class="legend-item"><span class="swatch" style="background:#9be7a5"></span>Host key</span>
-          <span class="legend-item"><span class="swatch" style="background:#ff7b8b"></span>Operator / modifier</span>
-          <span class="legend-item"><span class="swatch" style="background:#d6a5ff"></span>PromQL function</span>
-          <span class="legend-item"><span class="swatch" style="background:#ffc078"></span>Metric / identifier</span>
-          <span class="legend-item"><span class="swatch" style="background:#83c7ff"></span>Duration / number</span>
+          <span class="legend-item"><span class="swatch" style="background:#85e89d"></span>Host key</span>
+          <span class="legend-item"><span class="swatch" style="background:#f97583"></span>Operator / modifier</span>
+          <span class="legend-item"><span class="swatch" style="background:#79b8ff"></span>PromQL function / number</span>
+          <span class="legend-item"><span class="swatch" style="background:#e1e4e8"></span>Metric / identifier</span>
         </div>
-        <p class="fine-print">Each Code tab shows the JavaScript call for that specific sample. The renderer and tokenizer live in <a href="https://github.com/celian-garcia/promql-textmate/blob/main/preview/src/preview-page.js">the preview</a> and <a href="https://github.com/celian-garcia/promql-textmate/blob/main/preview/src/tokenize.js">its tokenizer</a>; the reusable PromQL grammar is separate in <a href="https://github.com/celian-garcia/promql-textmate/tree/main/lib/syntaxes">lib/syntaxes</a>. This preview uses upstream TextMate host grammars; its injection triggers remain heuristic, not production parsing. See the <a href="https://github.com/celian-garcia/promql-textmate/blob/main/lib/README.md">grammar library guide</a> to create and load a grammar.</p>
+        <p class="fine-print">Each Code tab shows how to load the grammar and generate HTML with Shiki, using the example in Text. Run <code>npm install shiki</code> first, with <a href="https://github.com/celian-garcia/promql-textmate/tree/main/lib/syntaxes">lib/syntaxes</a> available in the repository. The preview uses upstream TextMate host grammars; its injection triggers remain heuristic, not production parsing. See the <a href="https://github.com/celian-garcia/promql-textmate/blob/main/lib/README.md">grammar library guide</a> to create and load a grammar.</p>
       </section>
 
       <section class="section" aria-labelledby="reach-title">

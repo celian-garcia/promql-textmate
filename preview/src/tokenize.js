@@ -25,7 +25,7 @@ await oniguruma.loadWASM(
   )
 );
 
-const injections = new Map([
+export const injections = new Map([
   [
     "source.yaml",
     { scope: "injection.promql.yaml", file: "promql-yaml-injection.tmLanguage.json" }
@@ -51,7 +51,7 @@ const injections = new Map([
 const injectionScopes = new Map(
   [...injections].map(([hostScope, injection]) => [hostScope, [injection.scope]])
 );
-const grammars = new Map(hostGrammars);
+export const grammars = new Map(hostGrammars);
 grammars.set(
   "source.promql",
   JSON.parse(readFileSync(path.join(syntaxes, "promql.tmLanguage.json"), "utf8"))

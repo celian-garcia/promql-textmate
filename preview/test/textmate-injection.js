@@ -1,7 +1,11 @@
 import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
+import { mkdtempSync, rmdirSync, unlinkSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import path from "node:path";
 import test from "node:test";
 import { runInNewContext } from "node:vm";
-import { createPreviewPage } from "../src/preview-page.js";
+import { createPreviewPage, renderCall } from "../src/preview-page.js";
 import { tokenize } from "../src/tokenize.js";
 
 test("injects inline and long block-scalar alerting and recording rule expr values", () => {
@@ -226,23 +230,38 @@ test("each sample card switches independently between Text and Code", () => {
   assert.equal(cards[1].panels[0].hidden, false);
 
   assert.equal((html.match(/data-card-view="text"/g) ?? []).length, 5);
-  assert.match(html, /title="storage\.type\.js"/);
-  assert.match(html, /title="comment\.line\.double-slash\.js"/);
+  assert.equal((html.match(/class="shiki github-dark"/g) ?? []).length, 10);
+  for (const card of html.split('<article class="example-card"').slice(1)) {
+    const textPanel = card.split('data-card-panel="code"')[0];
+    assert.match(textPanel, /<span style="color:#79B8FF">\s*rate<\/span>/);
+  }
 });
 
-test("tokenizes JavaScript renderer code for syntax coloring", () => {
-  const tokens = tokenize([
-    'const html = "<span>";',
-    "// Display the generated markup."
-  ].join("\n"), "source.js").flat();
+test("each short Shiki example runs and highlights embedded PromQL", () => {
+  const examples = [
+    ["source.yaml", "expr: sum(rate(http_requests_total[5m]))"],
+    ["source.json", '{"expr": "sum(rate(http_requests_total[5m]))"}'],
+    ["source.go", 'expr := "sum(rate(http_requests_total[5m]))"'],
+    ["source.python", 'expr = "sum(rate(http_requests_total[5m]))"'],
+    ["source.rust", 'let expr = "sum(rate(http_requests_total[5m]))";']
+  ];
 
-  assert.ok(tokens.some(({ text, scopes }) =>
-    text === "const" && scopes.includes("storage.type.js")
-  ));
-  assert.ok(tokens.some(({ text, scopes }) =>
-    text.includes("<span>") && scopes.includes("string.quoted.double.js")
-  ));
-  assert.ok(tokens.some(({ text, scopes }) =>
-    text.includes("Display") && scopes.includes("comment.line.double-slash.js")
-  ));
+  for (const [scope, source] of examples) {
+    const directory = mkdtempSync(path.join(tmpdir(), "promql-textmate-"));
+    const exampleFile = path.join(directory, "example");
+    try {
+      writeFileSync(exampleFile, source);
+      const code = renderCall(scope).replace(
+        /"example\.[^"]+"/,
+        JSON.stringify(exampleFile)
+      );
+      const html = execFileSync(process.execPath, ["--input-type=module", "-e", code], {
+        encoding: "utf8"
+      });
+      assert.match(html, /<span style="color:#79B8FF">rate<\/span>/, scope);
+    } finally {
+      unlinkSync(exampleFile);
+      rmdirSync(directory);
+    }
+  }
 });
