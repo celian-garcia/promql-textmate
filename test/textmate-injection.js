@@ -1,5 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { runInNewContext } from "node:vm";
+import { createPreviewPage } from "../src/preview-page.js";
 import { tokenize } from "../src/tokenize.js";
 
 test("injects inline and long block-scalar alerting and recording rule expr values", () => {
@@ -176,4 +178,55 @@ test("keeps single-line expr string injections available in code languages", () 
       text.includes("rate") && scopes.includes("support.function.promql")
     ), scopeName);
   }
+});
+
+test("each sample card switches independently between Text and Code", () => {
+  const html = createPreviewPage();
+  const script = html.match(/<script>\s*([\s\S]*?)\s*<\/script>/)?.[1];
+  assert.ok(script);
+
+  const cards = Array.from({ length: 5 }, () => {
+    const buttons = ["text", "code"].map((view) => ({
+      dataset: { cardView: view },
+      pressed: view === "text",
+      addEventListener(_type, listener) {
+        this.listener = listener;
+      },
+      setAttribute(_name, value) {
+        this.pressed = value === "true";
+      }
+    }));
+    const panels = ["text", "code"].map((view) => ({
+      dataset: { cardPanel: view },
+      hidden: view === "code"
+    }));
+
+    return {
+      buttons,
+      panels,
+      querySelectorAll(selector) {
+        return selector === "[data-card-view]" ? buttons : panels;
+      }
+    };
+  });
+
+  runInNewContext(script, {
+    document: {
+      querySelectorAll: (selector) => {
+        assert.equal(selector, "[data-example-card]");
+        return cards;
+      }
+    }
+  });
+
+  cards[0].buttons[1].listener();
+  assert.equal(cards[0].buttons[0].pressed, false);
+  assert.equal(cards[0].buttons[1].pressed, true);
+  assert.equal(cards[0].panels[0].hidden, true);
+  assert.equal(cards[0].panels[1].hidden, false);
+  assert.equal(cards[1].buttons[0].pressed, true);
+  assert.equal(cards[1].panels[0].hidden, false);
+
+  assert.equal((html.match(/data-card-view="text"/g) ?? []).length, 5);
+  assert.match(html, /const html = render\(source, "source\.yaml"\);/);
 });
