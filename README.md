@@ -90,13 +90,22 @@ contents and the injection setup; the preview's `vscode-textmate` registry in
 
 TextMate is a grammar format that assigns token scopes, which consumers use for
 syntax highlighting and related editor features. VS Code uses TextMate
-grammars for syntax tokenization, and many other editors and IDEs have adopted
-the format. On GitHub, Linguist detects languages and selects third-party
-grammars for syntax highlighting; adding PromQL support there would require
-acceptance into Linguist's grammar catalog. This prototype does not itself add
-GitHub support.
+grammars for syntax tokenization. IntelliJ IDEA also supports TextMate grammars
+through its bundled TextMate Bundles plugin, including imported VS Code
+extensions. The files here would need to be packaged as a compatible bundle;
+the preview does not demonstrate or validate IntelliJ injection support.
+
+The separate [PromQL for IntelliJ plugin](https://github.com/celian-garcia/promql-intellij)
+provides experimental highlighting for `.promql` files and Prometheus YAML
+rules. It uses its own Kotlin lexer and IntelliJ language injection, **not**
+the TextMate grammar in this repository.
+
+On GitHub, Linguist detects languages and selects third-party grammars for
+syntax highlighting; adding PromQL support there would require acceptance into
+Linguist's grammar catalog. This prototype does not itself add GitHub support.
 
 - [VS Code syntax highlighting guide](https://code.visualstudio.com/api/language-extensions/syntax-highlight-guide)
+- [IntelliJ IDEA TextMate bundles](https://www.jetbrains.com/help/idea/textmate.html)
 - [GitHub code highlighting documentation](https://docs.github.com/en/get-started/writing-on-github/working-with-advanced-formatting/creating-and-highlighting-code-blocks)
 - [Linguist grammar catalog](https://github.com/github-linguist/linguist/blob/main/vendor/README.md)
 
