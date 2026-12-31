@@ -5,11 +5,12 @@
   "description": "TextMate grammar and host-language injection prototype for PromQL.",
   "type": "module",
   "scripts": {
-    "build:pages": "node scripts/build-pages.js",
-    "preview": "node scripts/preview.js",
-    "test": "node --test test/textmate-injection.js"
+    "build:pages": "node preview/scripts/build-pages.js",
+    "preview": "node preview/scripts/preview.js",
+    "test": "node --test preview/test/textmate-injection.js"
   },
   "devDependencies": {
+    "@shikijs/langs": "^4.8.3",
     "vscode-oniguruma": "^2.0.1",
     "vscode-textmate": "^9.4.1"
   }

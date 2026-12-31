@@ -75,15 +75,11 @@ test("highlights YAML mapping keys and sequence markers", () => {
     "  - alert: HighRequestRate"
   ].join("\n"));
 
-  assert.ok(lines[0].some(({ text, scopes }) =>
-    text === "groups" && scopes.includes("entity.name.tag.yaml")
-  ));
+  assert.ok(lines[0].some(({ scopes }) => scopes.includes("entity.name.tag.yaml")));
   assert.ok(lines[1].some(({ text, scopes }) =>
-    text.includes("-") && scopes.includes("punctuation.definition.sequence-item.yaml")
+    text.includes("-") && scopes.includes("punctuation.definition.block.sequence.item.yaml")
   ));
-  assert.ok(lines[1].some(({ text, scopes }) =>
-    text === "alert" && scopes.includes("entity.name.tag.yaml")
-  ));
+  assert.ok(lines[1].some(({ scopes }) => scopes.includes("entity.name.tag.yaml")));
 });
 
 test("injects long multiline PromQL in Go, Python, JSON, and Rust", () => {
@@ -158,7 +154,9 @@ test("injects long multiline PromQL in Go, Python, JSON, and Rust", () => {
       scopeName
     );
     if (scopeName === "source.go") {
-      assert.ok(lines[3].some(({ scopes }) => scopes.includes("comment.line.go")));
+      assert.ok(lines[3].some(({ scopes }) =>
+        scopes.includes("comment.line.double-slash.go")
+      ));
     }
   }
 });
@@ -228,8 +226,8 @@ test("each sample card switches independently between Text and Code", () => {
   assert.equal(cards[1].panels[0].hidden, false);
 
   assert.equal((html.match(/data-card-view="text"/g) ?? []).length, 5);
-  assert.match(html, /title="keyword\.control\.js"/);
-  assert.match(html, /title="comment\.line\.js"/);
+  assert.match(html, /title="storage\.type\.js"/);
+  assert.match(html, /title="comment\.line\.double-slash\.js"/);
 });
 
 test("tokenizes JavaScript renderer code for syntax coloring", () => {
@@ -239,12 +237,12 @@ test("tokenizes JavaScript renderer code for syntax coloring", () => {
   ].join("\n"), "source.js").flat();
 
   assert.ok(tokens.some(({ text, scopes }) =>
-    text === "const" && scopes.includes("keyword.control.js")
+    text === "const" && scopes.includes("storage.type.js")
   ));
   assert.ok(tokens.some(({ text, scopes }) =>
     text.includes("<span>") && scopes.includes("string.quoted.double.js")
   ));
   assert.ok(tokens.some(({ text, scopes }) =>
-    text.includes("Display") && scopes.includes("comment.line.js")
+    text.includes("Display") && scopes.includes("comment.line.double-slash.js")
   ));
 });

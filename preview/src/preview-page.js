@@ -336,7 +336,7 @@ export function createPreviewPage() {
           <span class="legend-item"><span class="swatch" style="background:#ffc078"></span>Metric / identifier</span>
           <span class="legend-item"><span class="swatch" style="background:#83c7ff"></span>Duration / number</span>
         </div>
-        <p class="fine-print">Each Code tab shows the JavaScript call for that specific sample. The shared renderer and tokenizer live in <a href="https://github.com/celian-garcia/promql-textmate/blob/main/src/preview-page.js">the page source</a> and <a href="https://github.com/celian-garcia/promql-textmate/blob/main/src/tokenize.js">the tokenizer</a>. Minimal host grammars and heuristic triggers make this an experiment, not production parsing.</p>
+        <p class="fine-print">Each Code tab shows the JavaScript call for that specific sample. The renderer and tokenizer live in <a href="https://github.com/celian-garcia/promql-textmate/blob/main/preview/src/preview-page.js">the preview</a> and <a href="https://github.com/celian-garcia/promql-textmate/blob/main/preview/src/tokenize.js">its tokenizer</a>; the reusable PromQL grammar is separate in <a href="https://github.com/celian-garcia/promql-textmate/tree/main/lib/syntaxes">lib/syntaxes</a>. This preview uses upstream TextMate host grammars; its injection triggers remain heuristic, not production parsing. See the <a href="https://github.com/celian-garcia/promql-textmate/blob/main/lib/README.md">grammar library guide</a> to create and load a grammar.</p>
       </section>
 
       <section class="section" aria-labelledby="reach-title">
