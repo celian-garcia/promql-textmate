@@ -117,6 +117,15 @@ const hostGrammars = new Map([
     )
   ],
   [
+    "source.js",
+    codeGrammar(
+      "source.js",
+      "js",
+      "import|from|const|let|var|function|return|if|else|for|while|new|true|false|null|undefined",
+      "//.*$"
+    )
+  ],
+  [
     "source.python",
     codeGrammar(
       "source.python",

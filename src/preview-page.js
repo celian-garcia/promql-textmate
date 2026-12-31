@@ -125,7 +125,45 @@ function renderCall(source, scopeName) {
   const sourceLines = source.split("\n")
     .map((line) => `  ${JSON.stringify(line)}`)
     .join(",\n");
-  return `const source = [\n${sourceLines}\n].join("\\n");\nconst html = render(source, ${JSON.stringify(scopeName)});`;
+  return [
+    "// Load TextMate tokens, escape their text, and turn scopes into HTML.",
+    'import { tokenize } from "./tokenize.js";',
+    "",
+    "const source = [",
+    sourceLines,
+    '].join("\\n");',
+    `const scopeName = ${JSON.stringify(scopeName)};`,
+    "",
+    "function escapeHtml(text) {",
+    '  return text.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;");',
+    "}",
+    "",
+    "function colorForScope(scopes) {",
+    '  const scope = scopes.at(-1) ?? "";',
+    '  if (scope.includes("comment")) return "#8995a8";',
+    '  if (scope.includes("keyword.operator.aggregate") || scope.includes("keyword.control")) return "#ff7b8b";',
+    '  if (scope.includes("support.function")) return "#d6a5ff";',
+    '  if (scope.includes("constant.numeric") || scope.includes("constant.language")) return "#83c7ff";',
+    '  if (scope.includes("string")) return "#a5e1d3";',
+    '  if (scope.includes("variable.other")) return "#ffc078";',
+    '  if (scope.includes("entity.name.tag")) return "#9be7a5";',
+    '  if (scope.includes("keyword.operator")) return "#ff7b8b";',
+    '  return "#e9edf5";',
+    "}",
+    "",
+    "function render(source, scopeName) {",
+    "  const lines = tokenize(source, scopeName);",
+    "  return lines.map(function (tokens) {",
+    "    return tokens.map(function (token) {",
+    '      const scope = escapeHtml(token.scopes.at(-1) ?? "");',
+    "      const color = colorForScope(token.scopes);",
+    '      return "<span style=\\"color:" + color + "\\" title=\\"" + scope + "\\">" + escapeHtml(token.text) + "</span>";',
+    '    }).join("");',
+    '  }).join("\\n");',
+    "}",
+    "",
+    'document.querySelector("#output").innerHTML = render(source, scopeName);'
+  ].join("\n");
 }
 
 export function createPreviewPage() {
@@ -148,8 +186,8 @@ export function createPreviewPage() {
         <pre><code>${render(source, scope)}</code></pre>
       </div>
       <div data-card-panel="code" hidden>
-        <p class="code-caption">Minimal JavaScript call</p>
-        <pre><code>${escapeHtml(renderCall(source, scope))}</code></pre>
+        <p class="code-caption">Source sample → TextMate tokens → colored HTML</p>
+        <pre><code>${render(renderCall(source, scope), "source.js")}</code></pre>
       </div>
     </article>`).join("");
 

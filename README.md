@@ -27,9 +27,11 @@ npm run preview
 ```
 
 The local preview shows YAML, Go, Python, JSON, and Rust examples at
-`http://127.0.0.1:4173`. Each example card has its own **Text | Code** switch:
-Text shows the highlighted sample, while Code shows the minimal JavaScript call
-that renders that specific sample.
+`http://127.0.0.1:4173`. Each example card has its own **Text | Code** switch.
+Text shows the highlighted sample; Code shows syntax-colored JavaScript with
+that sample's source, TextMate tokenization, HTML escaping, scope-to-color
+mapping, and DOM rendering. The shared grammar/tokenizer setup is linked from
+the preview.
 
 ## Where TextMate is used
 

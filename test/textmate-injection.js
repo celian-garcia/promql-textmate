@@ -228,5 +228,23 @@ test("each sample card switches independently between Text and Code", () => {
   assert.equal(cards[1].panels[0].hidden, false);
 
   assert.equal((html.match(/data-card-view="text"/g) ?? []).length, 5);
-  assert.match(html, /const html = render\(source, "source\.yaml"\);/);
+  assert.match(html, /title="keyword\.control\.js"/);
+  assert.match(html, /title="comment\.line\.js"/);
+});
+
+test("tokenizes JavaScript renderer code for syntax coloring", () => {
+  const tokens = tokenize([
+    'const html = "<span>";',
+    "// Display the generated markup."
+  ].join("\n"), "source.js").flat();
+
+  assert.ok(tokens.some(({ text, scopes }) =>
+    text === "const" && scopes.includes("keyword.control.js")
+  ));
+  assert.ok(tokens.some(({ text, scopes }) =>
+    text.includes("<span>") && scopes.includes("string.quoted.double.js")
+  ));
+  assert.ok(tokens.some(({ text, scopes }) =>
+    text.includes("Display") && scopes.includes("comment.line.js")
+  ));
 });
